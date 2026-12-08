@@ -5,14 +5,10 @@ import static com.laryisland.screenfx.ScreenFX.validColour;
 import com.laryisland.screenfx.config.ScreenFXConfig;
 import com.laryisland.screenfx.config.ScreenFXConfig.effectModeEnum;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import java.awt.Color;
-import java.util.Optional;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.equipment.Equippable;
@@ -23,6 +19,12 @@ import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
+
+//? if <= 26.3
+//import com.mojang.blaze3d.pipeline.RenderPipeline;
+
+//? if > 26.3
+import net.minecraft.client.gui.GuiPipeline;
 
 @Mixin(Hud.class)
 public class HudMixin {
@@ -45,7 +47,10 @@ public class HudMixin {
 		method = "extractSpyglassOverlay",
 		at = @At(
 			value = "INVOKE",
-			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;IIIII)V"
+//? if <= 26.3 {
+			/*target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(Lcom/mojang/blaze3d/pipeline/RenderPipeline;IIIII)V"
+*///?} else
+			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(Lnet/minecraft/client/gui/GuiPipeline;IIIII)V"
 		),
 		index = 5
 	)
@@ -63,10 +68,16 @@ public class HudMixin {
 		method = "extractSpyglassOverlay",
 		at = @At(
 			value = "INVOKE",
-			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"
+//? if <= 26.3 {
+			/*target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"
+*///?} else
+			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"
 		)
 	)
-	private void spyglassOverlay_textureOpacity(GuiGraphicsExtractor gui, RenderPipeline renderPipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
+//? if <= 26.3 {
+	/*private void spyglassOverlay_textureOpacity(GuiGraphicsExtractor gui, RenderPipeline renderPipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
+*///?} else
+	private void spyglassOverlay_textureOpacity(GuiGraphicsExtractor gui, GuiPipeline renderPipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight) {
 		gui.blit(renderPipeline, texture,
 			x, y, u, v, width, height,
 			textureWidth, textureHeight, ARGB.colorFromFloat(ScreenFXConfig.spyglassTextureOpacity, 1.f, 1.f, 1.f));
@@ -174,19 +185,9 @@ public class HudMixin {
 	)
 	private Equippable pumpkinBlurTesting(Equippable equippable) {
 		if (ScreenFXConfig.pumpkinTesting) {
-			equippable = new Equippable(
-				EquipmentSlot.HEAD,
-				SoundEvents.ARMOR_EQUIP_GENERIC,
-				Optional.empty(),
-				Optional.of(Identifier.withDefaultNamespace("misc/pumpkinblur")),
-				Optional.empty(),
-				false,
-				false,
-				false,
-				false,
-				false,
-				BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.SHEARS_SNIP)
-			);
+			equippable = Equippable.builder(EquipmentSlot.HEAD)
+				.setCameraOverlay(Identifier.withDefaultNamespace("misc/pumpkinblur"))
+				.build();
 		}
 		return equippable;
 	}
@@ -203,7 +204,12 @@ public class HudMixin {
 	}
 
 	@ModifyExpressionValue(
-		method = "extractCameraOverlays",
+//? if <= 26.3 {
+		/*method = "extractCameraOverlays",
+*///?} else {
+		method = {"extractCameraOverlays", "update"},
+		require = 2,
+//?}
 		at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/client/player/LocalPlayer;isScoping()Z"

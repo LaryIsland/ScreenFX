@@ -1,5 +1,5 @@
 plugins {
-	id("net.fabricmc.fabric-loom") version "1.18-SNAPSHOT"
+	id("net.fabricmc.fabric-loom") version "1.19-SNAPSHOT"
 	id("me.modmuss50.mod-publish-plugin") version "2.2.1"
 }
 
@@ -106,7 +106,7 @@ tasks {
 			add("ElderGuardianParticleMixin")
 			add("ElderGuardianParticleGroupMixin")
 			add("ElderGuardianParticleGroupMixin\$ElderGuardianRenderStateMixin")
-			if (stonecutter.compare(stonecutter.current.version, "26.3") >= 0) {
+			if (stonecutter.compare(stonecutter.current.version, "26.2") > 0) {
 				add("FirstPersonHandsAndItemsRendererMixin")
 				add("LevelExtractorMixin")
 			} else {

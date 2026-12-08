@@ -61,8 +61,8 @@ import net.minecraft.resources.Identifier;
 //? if >= 1.21.3 < 1.21.8
 //import net.minecraft.client.renderer.RenderType;
 
-//? if >= 1.21.8
-import net.minecraft.client.renderer.RenderPipelines;
+//? if >= 1.21.8 <= 26.3
+//import net.minecraft.client.renderer.RenderPipelines;
 
 //? if >= 1.21.9
 import net.minecraft.client.input.KeyEvent;
@@ -72,6 +72,9 @@ import net.minecraft.client.input.KeyEvent;
 
 //? if > 26.1.2
 import net.minecraft.locale.Language;
+
+//? if > 26.3
+import net.minecraft.client.gui.GuiPipeline;
 
 // MidnightConfig v2.5.2
 
@@ -308,14 +311,23 @@ public abstract class MidnightConfig {
 					if (!Language.getInstance().has(name) && tabId.equals("default"))
 						name = translationPrefix + "title";
 					if (!tabs.containsKey(name)) {
-						Tab tab = new GridLayoutTab(Component.translatable(name));
+//? if <= 26.3 {
+						/*Tab tab = new GridLayoutTab(Component.translatable(name));
+*///?} else
+						Tab tab = new GridLayoutTab();
 						e.tab = tab;
 						tabs.put(name, tab);
 					} else e.tab = tabs.get(name);
 				}
 			}
-			//~ if > 26.1.2 'TabNavigationBar' -> 'MenuTabBar'
+//? if <= 26.3 {
+/*//~ if > 26.1.2 'TabNavigationBar' -> 'MenuTabBar'
 			tabNavigation = MenuTabBar.builder(tabManager, this.width).addTabs(tabs.values().toArray(new Tab[0])).build();
+*///?} else {
+			MenuTabBar.Builder tabBuilder = MenuTabBar.builder(tabManager, this.width);
+			tabs.forEach((name, tab) -> tabBuilder.addTab(Component.translatable(name), tab));
+			tabNavigation = tabBuilder.build();
+//?}
 			tabNavigation.selectTab(0, false);
 			prevTab = tabManager.getCurrentTab();
 		}
@@ -341,7 +353,7 @@ public abstract class MidnightConfig {
 				fillList();
 				list.setScrollAmount(0);
 			}
-			scrollProgress = /*? < 1.21.4 {*/ /*list.getScrollAmount() *//*?} else {*/ list.scrollAmount() /*?}*/;
+			scrollProgress = /*? if < 1.21.4 {*/ /*list.getScrollAmount() *//*?} else {*/ list.scrollAmount() /*?}*/;
 			for (EntryInfo info : entries) {
 				try {info.field.set(null, info.value);} catch (IllegalAccessException ignored) {}
 			}
@@ -582,14 +594,20 @@ public abstract class MidnightConfig {
 		}
 //?}
 		@Override
-		public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+//? if <= 26.3 {
+		/*public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+*///?} else
+		public void extractRenderState(GuiGraphicsExtractor context) {
 //? if < 1.21 {
 			/*this.renderBackground(context);
 			this.list.extractRenderState(context, mouseX, mouseY, delta);
 			super.extractRenderState(context, mouseX, mouseY, delta);
-*///?} else {
-			super.extractRenderState(context, mouseX, mouseY, delta);
+*///?} elif <= 26.3 {
+			/*super.extractRenderState(context, mouseX, mouseY, delta);
 			this.list.extractRenderState(context, mouseX, mouseY, delta);
+*///?} else {
+			super.extractRenderState(context);
+			this.list.extractRenderState(context);
 //?}
 
 			if (tabs.size() < 2) context.centeredText(font, title, width / 2, 10, -1);
@@ -651,13 +669,15 @@ public abstract class MidnightConfig {
 	//? if <= 1.21.4
 			//RenderSystem.enableBlend();
 			graphics.blit(
-	//? if >= 1.21.3
-				RenderPipelines.GUI_TEXTURED,
+	//? if >= 1.21.3 <= 26.3
+				//RenderPipelines.GUI_TEXTURED,
+	//? if > 26.3
+				GuiPipeline.TEXTURED,
 				Identifier.withDefaultNamespace("textures/gui/menu_background.png"),
 				this.getX(),
 				this.getY(),
 				(float)this.getRight(),
-				(float)(this.getBottom() + (int)this./*? < 1.21.4 {*/ /*getScrollAmount *//*?} else {*/ scrollAmount /*?}*/()),
+				(float)(this.getBottom() + (int)this./*? if < 1.21.4 {*/ /*getScrollAmount *//*?} else {*/ scrollAmount /*?}*/()),
 				this.getWidth(),
 				this.getHeight(),
 				32,
@@ -671,10 +691,12 @@ public abstract class MidnightConfig {
 		protected void extractListSeparators(final GuiGraphicsExtractor graphics) {
 	//? if <= 1.21.4
 			//RenderSystem.enableBlend();
-			Identifier footerSeparator = this.minecraft.level == null ? Screen.FOOTER_SEPARATOR : Screen.INWORLD_FOOTER_SEPARATOR;
+			Identifier footerSeparator = this.minecraft.level == null ? Screen.FOOTER_SEPARATOR : Identifier.withDefaultNamespace("textures/gui/inworld_footer_separator.png");
 			graphics.blit(
-	//? if >= 1.21.3
-				RenderPipelines.GUI_TEXTURED,
+	//? if >= 1.21.3 <= 26.3
+				//RenderPipelines.GUI_TEXTURED,
+	//? if > 26.3
+				GuiPipeline.TEXTURED,
 				footerSeparator,
 				this.getX(),
 				this.getBottom(),
@@ -705,11 +727,17 @@ public abstract class MidnightConfig {
 		}
 //? if <= 1.21.8 {
 		/*public void extractRenderState(GuiGraphicsExtractor context, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+*///?} elif <= 26.3 {
+		/*public void extractContent(GuiGraphicsExtractor context, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+			int y = this.getY();
 *///?} else {
-		public void extractContent(GuiGraphicsExtractor context, int mouseX, int mouseY, boolean hovered, float tickDelta) {
+		public void extractContent(GuiGraphicsExtractor context, boolean hovered) {
 			int y = this.getY();
 //?}
-			buttons.forEach(b -> { b.setY(y); b.extractRenderState(context, mouseX, mouseY, tickDelta); });
+//? if <= 26.3 {
+			/*buttons.forEach(b -> { b.setY(y); b.extractRenderState(context, mouseX, mouseY, tickDelta); });
+*///?} else
+			buttons.forEach(b -> { b.setY(y); b.extractRenderState(context); });
 			if (text != null && (!text.getString().contains("spacer") || !buttons.isEmpty())) {
 				int wrappedY = y;
 				for(Iterator<FormattedCharSequence> textIterator = textRenderer.split(text, (buttons.size() > 1 ? buttons.get(1).getX()-24 : Minecraft.getInstance().getWindow().getGuiScaledWidth() - 24)).iterator(); textIterator.hasNext(); wrappedY += 9) {

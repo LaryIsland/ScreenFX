@@ -49,7 +49,7 @@ public abstract class MobAppearanceParticleMixin {
 	private int elderGuardianAnimationDuration(int value) {
 		if (ScreenFXConfig.elderGuardianMiningFatigueHide) {
 			LocalPlayer player = Minecraft.getInstance().player;
-			if (player != null && player.hasEffect(/^? <= 1.21.4 {^/ /^DIG_SLOWDOWN ^//^?} else {^/ MINING_FATIGUE /^?}^/)) {
+			if (player != null && player.hasEffect(/^? if <= 1.21.4 {^/ /^DIG_SLOWDOWN ^//^?} else {^/ MINING_FATIGUE /^?}^/)) {
 				return 0;
 			}
 		}

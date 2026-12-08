@@ -6,15 +6,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import com.laryisland.screenfx.config.ScreenFXConfig;
 import com.laryisland.screenfx.support.Handlers;
 import com.laryisland.screenfx.support.ScreenFXTest;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
-//? if >= 26.1 {
-import net.minecraft.client.renderer.state.gui.GuiRenderState;
-//?} else
+//? if < 26.1
 //import net.minecraft.client.gui.render.state.GuiRenderState;
+
+//? if >= 26.1
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+
+//? if <= 26.3
+//import com.mojang.blaze3d.pipeline.RenderPipeline;
+
+//? if > 26.3
+import net.minecraft.client.gui.GuiPipeline;
 
 // From 1.21.6 the spyglass texture opacity is passed as the tint of a blit call, so capture that call.
 // Up to 1.21.5 it set the RenderSystem shader colour instead, which can't run without a render thread.
@@ -49,7 +55,10 @@ class SpyglassTextureTest extends ScreenFXTest {
 		}
 
 		@Override
-		public void blit(RenderPipeline pipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, int color) {
+//? if <= 26.3 {
+		/*public void blit(RenderPipeline pipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, int color) {
+*///?} else
+		public void blit(GuiPipeline pipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, int color) {
 			this.tint = color;
 		}
 	}

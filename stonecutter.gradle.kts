@@ -2,18 +2,19 @@ plugins {
 	id("dev.kikugie.stonecutter")
 }
 
-stonecutter active "26.3"
+stonecutter active "26.4"
 
 // See https://stonecutter.kikugie.dev/wiki/config/params
 stonecutter parameters {
 	swaps["mod_version"] = "\"${property("mod.version")}\";"
 	swaps["minecraft"] = "\"${node.metadata.version}\";"
 	constants["release"] = property("mod.id") != "template"
-	dependencies["fapi"] = node.project.property("fabric_api") as String
 
+	// Swap output skips the replacements below, so each branch gives the final method name.
 	swaps["render_camera_overlays"] = when {
 		current.parsed < "1.21" -> "method = \"render\","
-		else -> "method = \"renderCameraOverlays\","
+		current.parsed < "26.1" -> "method = \"renderCameraOverlays\","
+		else -> "method = \"extractCameraOverlays\","
 	}
 	swaps["render_screen_effect"] = when {
 		current.parsed <= "26.1.2" -> "method = \"renderScreenEffect\","
@@ -54,7 +55,7 @@ stonecutter parameters {
 			replace("Objects.requireNonNull(minecraft).setScreen(", "minecraft.gui.setScreen(")
 		}
 
-		string(current.parsed > "26.2") {
+		string(current.parsed > "26.2" && current.parsed <= "26.3") {
 			replace(".blaze3d.pipeline.", ".renderpearl.api.pipeline.")
 			replace("/blaze3d/pipeline/", "/renderpearl/api/pipeline/")
 		}

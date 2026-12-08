@@ -33,7 +33,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 ^///?}
 
 //? if >= 1.21.6 {
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.ARGB;
@@ -71,7 +71,7 @@ public class GuiMixin {
 //? if <= 1.21.5 {
 			/^target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(Lnet/minecraft/client/renderer/RenderType;IIIIII)V"
 ^///?} else
-			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;IIIII)V"
+			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(Lcom/mojang/blaze3d/pipeline/RenderPipeline;IIIII)V"
 		),
 		index = /^? if <= 1.21.5 {^/ /^6 ^//^?} else ^/ 5
 	)
@@ -91,8 +91,8 @@ public class GuiMixin {
 		at = @At(
 			value = "INVOKE",
 //? if <=1.21.2 {
-			/^¹target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/resources/Identifier;IIIFFIIII)V"
-¹^///?} else
+			/^target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/resources/Identifier;IIIFFIIII)V"
+^///?} else
 			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Ljava/util/function/Function;Lnet/minecraft/resources/Identifier;IIFFIIII)V"
 		)
 	)
@@ -103,12 +103,12 @@ public class GuiMixin {
 	@Inject(
 		method = "extractSpyglassOverlay(Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V",
 //? if <=1.21.2 {
-		/^¹at = @At(
+		/^at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/resources/Identifier;IIIFFIIII)V",
 			shift = Shift.AFTER
 		)
-¹^///?} else
+^///?} else
 		at = @At("TAIL")
 	)
 	private void spyglassOverlay_textureOpacityReset(CallbackInfo ci) {
@@ -121,7 +121,7 @@ public class GuiMixin {
 		method = "extractSpyglassOverlay",
 		at = @At(
 			value = "INVOKE",
-			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"
+			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"
 		)
 	)
 	private void spyglassOverlay_textureOpacity(GuiGraphicsExtractor gui, RenderPipeline pipeline, Identifier spyglassScope, int i, int j, float f, float g, int l, int m, int n, int o) {

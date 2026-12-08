@@ -68,8 +68,8 @@ public class GameRendererMixin {
 //? if >=1.21 {
 		index = 10
 //?} else {
-		/^¹ordinal = 1
-¹^///?}
+		/^ordinal = 1
+^///?}
 	)
 	private float distortionTesting_NauseaIntensity(float f) {
 		if (ScreenFXConfig.distortionTesting != 0) {
@@ -89,8 +89,8 @@ public class GameRendererMixin {
 //? if >= 1.21 {
 			target = "Lnet/minecraft/client/player/LocalPlayer;hasEffect(Lnet/minecraft/core/Holder;)Z"
 //?} else {
-			/^¹target = "Lnet/minecraft/client/player/LocalPlayer;hasEffect(Lnet/minecraft/world/effect/MobEffect;)Z"
-¹^///?}
+			/^target = "Lnet/minecraft/client/player/LocalPlayer;hasEffect(Lnet/minecraft/world/effect/MobEffect;)Z"
+^///?}
 		)
 	)
 	private boolean distortionTesting_NauseaCheck(boolean original) {

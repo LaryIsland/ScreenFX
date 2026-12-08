@@ -1,7 +1,7 @@
 <div align="center">
 <img src="src/main/resources/assets/screenfx/icon.png" width="236" align="left" alt="ScreenFX">
 <div id="toc">
-  <ul>
+  <ul type="none">
     <summary>
       <h1>ScreenFX</h1>
     </summary>
