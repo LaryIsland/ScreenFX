@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   publish:
@@ -26,17 +27,23 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Find unpublished targets
+      - name: Find unpublished targets and the Minecraft versions CurseForge lists
         id: plan
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
         run: python3 .github/scripts/plan_publish.py
 
       - name: Publish to Modrinth and CurseForge
         if: steps.plan.outputs.modrinth != ''
         env:
-          TARGETS: ${{ steps.plan.outputs.modrinth }}
+          MODRINTH_TARGETS: ${{ steps.plan.outputs.modrinth }}
+          CURSEFORGE_TARGETS: ${{ steps.plan.outputs.curseforge }}
           MODRINTH_TOKEN: ${{ !inputs.dry_run && secrets.MODRINTH_TOKEN || '' }}
           CURSEFORGE_TOKEN: ${{ !inputs.dry_run && secrets.CURSEFORGE_TOKEN || '' }}
-        run: ./gradlew --configure-on-demand $(for v in $TARGETS; do printf ':%s:publishModrinth :%s:publishCurseforge ' "$v" "$v"; done)
+        run: >-
+          ./gradlew --configure-on-demand
+          $(for v in $MODRINTH_TARGETS; do printf ':%s:publishModrinth ' "$v"; done)
+          $(for v in $CURSEFORGE_TARGETS; do printf ':%s:publishCurseforge ' "$v"; done)
 
       - name: Build jars for the GitHub release
         if: steps.plan.outputs.github != '' && !inputs.dry_run
@@ -53,3 +60,12 @@ jobs:
         run: |
           gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "$TITLE" --notes-file CHANGELOG.md --target "$GITHUB_SHA"
           gh release upload "$TAG" $FILES
+
+      - name: Record CurseForge uploads waiting for a game version
+        if: steps.plan.outputs.curseforge_pending != '' && !inputs.dry_run
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          PENDING: ${{ steps.plan.outputs.curseforge_pending }}
+        run: |
+          python3 .github/scripts/curseforge_pending.py record "$TAG" $PENDING
+          echo "::warning::CurseForge doesn't list the Minecraft versions for $PENDING yet. Run CurseForge retry ($TAG, $PENDING) once it does."

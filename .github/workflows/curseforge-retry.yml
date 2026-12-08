@@ -1,0 +1,73 @@
+name: CurseForge retry
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to upload from (e.g. v1.5.2)
+        required: true
+      targets:
+        description: Space-separated nodes (e.g. 26.4)
+        required: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # Build from the release tag so the file matches the one on Modrinth.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      # The tag may predate these scripts, so take them from the default branch.
+      - uses: actions/checkout@v7
+        with:
+          path: tools
+
+      - name: Check which Minecraft versions CurseForge lists
+        id: check
+        env:
+          TARGETS: ${{ inputs.targets }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: python3 tools/.github/scripts/curseforge_pending.py check $TARGETS
+
+      - uses: actions/setup-java@v6
+        if: steps.check.outputs.ready != ''
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.check.outputs.ready != ''
+
+      - name: Upload to CurseForge
+        if: steps.check.outputs.ready != ''
+        env:
+          TARGETS: ${{ steps.check.outputs.ready }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          # The build keys dryRun off MODRINTH_TOKEN. publishCurseforge never sends it.
+          MODRINTH_TOKEN: unused
+        run: ./gradlew --configure-on-demand $(for v in $TARGETS; do printf ':%s:publishCurseforge ' "$v"; done)
+
+      - name: Close or update the issue
+        if: steps.check.outputs.ready != ''
+        env:
+          TAG: ${{ inputs.tag }}
+          TARGETS: ${{ steps.check.outputs.ready }}
+        run: python3 tools/.github/scripts/curseforge_pending.py done "$TAG" $TARGETS
+
+      - name: Keep the rest pending
+        if: steps.check.outputs.waiting != ''
+        env:
+          TAG: ${{ inputs.tag }}
+          TARGETS: ${{ steps.check.outputs.waiting }}
+        run: |
+          python3 tools/.github/scripts/curseforge_pending.py record "$TAG" $TARGETS
+          echo "::warning::CurseForge still doesn't list the Minecraft versions for $TARGETS. Run CurseForge retry by hand once it does."
