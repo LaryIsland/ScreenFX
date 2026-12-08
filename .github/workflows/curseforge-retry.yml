@@ -54,7 +54,7 @@ jobs:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           # The build keys dryRun off MODRINTH_TOKEN. publishCurseforge never sends it.
           MODRINTH_TOKEN: unused
-        run: ./gradlew --configure-on-demand $(for v in $TARGETS; do printf ':%s:publishCurseforge ' "$v"; done)
+        run: for v in $TARGETS; do ./gradlew --configure-on-demand ":$v:publishCurseforge"; done
 
       - name: Close or update the issue
         if: steps.check.outputs.ready != ''

@@ -33,6 +33,13 @@ jobs:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
         run: python3 .github/scripts/plan_publish.py
 
+      - name: Build jars to publish
+        if: steps.plan.outputs.modrinth != ''
+        env:
+          TARGETS: ${{ steps.plan.outputs.modrinth }}
+        run: ./gradlew --configure-on-demand $(for v in $TARGETS; do printf ':%s:assemble ' "$v"; done)
+
+      # One Gradle call per node, oldest first. The plugin uploads in the background, so a single call finishes uploads in any order.
       - name: Publish to Modrinth and CurseForge
         if: steps.plan.outputs.modrinth != ''
         env:
@@ -40,10 +47,12 @@ jobs:
           CURSEFORGE_TARGETS: ${{ steps.plan.outputs.curseforge }}
           MODRINTH_TOKEN: ${{ !inputs.dry_run && secrets.MODRINTH_TOKEN || '' }}
           CURSEFORGE_TOKEN: ${{ !inputs.dry_run && secrets.CURSEFORGE_TOKEN || '' }}
-        run: >-
-          ./gradlew --configure-on-demand
-          $(for v in $MODRINTH_TARGETS; do printf ':%s:publishModrinth ' "$v"; done)
-          $(for v in $CURSEFORGE_TARGETS; do printf ':%s:publishCurseforge ' "$v"; done)
+        run: |
+          for v in $MODRINTH_TARGETS; do
+            tasks=":$v:publishModrinth"
+            case " $CURSEFORGE_TARGETS " in *" $v "*) tasks="$tasks :$v:publishCurseforge" ;; esac
+            ./gradlew --configure-on-demand $tasks
+          done
 
       - name: Build jars for the GitHub release
         if: steps.plan.outputs.github != '' && !inputs.dry_run
